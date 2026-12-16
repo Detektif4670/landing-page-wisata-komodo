@@ -10,6 +10,7 @@ JelajahBajo adalah contoh proyek startup UMKM di bidang pariwisata. Halaman ini 
 
 - Hero dengan foto Pulau Padar
 - 4 destinasi unggulan: Pulau Padar, Pulau Komodo & Rinca, Pink Beach, dan Manta Point
+- Galeri foto destinasi dengan tampilan layar penuh saat diklik (lightbox, tombol panah & keyboard)
 - 3 paket trip contoh (open trip dan private trip)
 - Kalkulator estimasi biaya berdasarkan paket dan jumlah peserta
 - Tombol salin pesan pemesanan siap kirim

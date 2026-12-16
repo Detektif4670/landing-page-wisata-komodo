@@ -87,6 +87,29 @@ section{padding:76px 0}
 .dest-body p{color:var(--muted);font-size:.93rem;flex:1}
 .dest-meta{display:flex;justify-content:space-between;font-size:.85rem;font-weight:700;color:var(--teal);border-top:1px solid var(--line);padding-top:12px}
 
+/* Galeri foto + lightbox */
+.galeri-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.galeri-item{position:relative;border:0;padding:0;border-radius:20px;overflow:hidden;background:var(--deep);
+  box-shadow:var(--shadow);text-align:left;color:#fff;display:block;width:100%}
+.galeri-item img{width:100%;height:220px;object-fit:cover;transition:transform .25s}
+.galeri-item:hover img,.galeri-item:focus-visible img{transform:scale(1.04)}
+.galeri-item .cap{position:absolute;left:0;right:0;bottom:0;padding:28px 16px 14px;font-weight:800;
+  background:linear-gradient(transparent,rgba(4,38,35,.82))}
+.galeri-item .cap small{display:block;font-weight:600;font-size:.82rem;color:#cfe4dd}
+.lightbox{position:fixed;inset:0;z-index:100;background:rgba(3,26,24,.94);display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+.lightbox.open{display:flex}
+.lightbox figure{margin:0;max-width:min(1100px,100%);text-align:center}
+.lightbox img{max-width:100%;max-height:76vh;margin:0 auto;border-radius:16px;object-fit:contain}
+.lightbox figcaption{color:#eaf4f1;margin-top:12px;font-weight:700}
+.lightbox figcaption small{display:block;color:#a9c8c0;font-weight:600}
+.lb-bar{display:flex;align-items:center;gap:12px}
+.lb-btn{width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);
+  background:rgba(255,255,255,.12);color:#fff;font-size:1.3rem;font-weight:800;line-height:1}
+.lb-btn:hover{background:rgba(255,255,255,.26)}
+.lb-count{color:#cfe4dd;font-weight:700;min-width:64px;text-align:center}
+.lb-close{position:absolute;top:16px;right:16px}
+
 /* Paket */
 .paket-sec{background:var(--deep);color:#eaf4f1}
 .paket-sec .sec-head p{color:#b9d4cd}
@@ -179,6 +202,7 @@ footer p{max-width:520px;margin-top:10px}
 
 @media (max-width:920px){
   .dest-grid{grid-template-columns:repeat(2,1fr)}
+  .galeri-grid{grid-template-columns:repeat(2,1fr)}
   .paket-grid,.why-grid{grid-template-columns:1fr}
   .paket.pop{order:-1}
   .calc,.itin,.gh-grid{grid-template-columns:1fr}
@@ -198,6 +222,9 @@ footer p{max-width:520px;margin-top:10px}
   .hero-in{padding:64px 0 56px}
   .dest-grid{grid-template-columns:1fr}
   .dest img{height:210px}
+  .galeri-item img{height:150px}
+  .lightbox{padding:14px}
+  .lightbox img{max-height:68vh}
   .steps{grid-template-columns:1fr}
   .calc{padding:22px}
 }
@@ -217,6 +244,7 @@ footer p{max-width:520px;margin-top:10px}
     <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navLinks">Menu</button>
     <nav class="nav-links" id="navLinks" aria-label="Navigasi utama">
       <a href="#destinasi">Destinasi</a>
+      <a href="#galeri">Galeri</a>
       <a href="#paket">Paket Trip</a>
       <a href="#itinerary">Itinerary</a>
       <a href="#faq">FAQ</a>
@@ -293,6 +321,32 @@ footer p{max-width:520px;margin-top:10px}
       </div>
     </div>
   </section>
+
+  <!-- GALERI -->
+  <section id="galeri" aria-labelledby="galeriTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="tag">Galeri foto</span>
+        <h2 id="galeriTitle">Sekilas perjalananmu nanti</h2>
+        <p>Ketuk foto untuk melihatnya layar penuh. Gunakan tombol panah atau geser dengan tombol &larr; &rarr; di keyboard untuk berpindah foto.</p>
+      </div>
+      <div class="galeri-grid" id="galeriGrid"></div>
+      <noscript><p style="color:var(--muted)">Aktifkan JavaScript untuk membuka galeri, atau lihat foto-foto destinasi di bagian atas halaman ini.</p></noscript>
+    </div>
+  </section>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbCaption" hidden>
+    <button type="button" class="lb-btn lb-close" id="lbClose" aria-label="Tutup galeri">&times;</button>
+    <figure>
+      <img id="lbImg" src="" alt="">
+      <figcaption id="lbCaption"></figcaption>
+    </figure>
+    <div class="lb-bar">
+      <button type="button" class="lb-btn" id="lbPrev" aria-label="Foto sebelumnya">&larr;</button>
+      <span class="lb-count" id="lbCount" aria-live="polite"></span>
+      <button type="button" class="lb-btn" id="lbNext" aria-label="Foto berikutnya">&rarr;</button>
+    </div>
+  </div>
 
   <!-- PAKET -->
   <section id="paket" class="paket-sec">
@@ -628,6 +682,74 @@ menuBtn.addEventListener("click",function(){
 navLinks.addEventListener("click",function(e){
   if(e.target.tagName==="A"){navLinks.classList.remove("open");menuBtn.setAttribute("aria-expanded","false");}
 });
+
+/* Galeri foto: memakai ulang foto yang sudah tertanam di halaman */
+(function(){
+  var sumber=[
+    {sel:".hero img.bg",judul:"Pulau Padar dari atas"},
+    {sel:".dest:nth-child(1) img",judul:"Pulau Padar"},
+    {sel:".dest:nth-child(2) img",judul:"Pulau Komodo & Rinca"},
+    {sel:".dest:nth-child(3) img",judul:"Pink Beach"},
+    {sel:".dest:nth-child(4) img",judul:"Manta Point"},
+    {sel:".itin figure img",judul:"Kapal phinisi saat senja"}
+  ];
+  var foto=[];
+  sumber.forEach(function(item){
+    var img=document.querySelector(item.sel);
+    if(img&&img.src) foto.push({src:img.src,alt:img.alt||item.judul,judul:item.judul});
+  });
+  var grid=document.getElementById("galeriGrid");
+  var lb=document.getElementById("lightbox"), lbImg=document.getElementById("lbImg"),
+      lbCaption=document.getElementById("lbCaption"), lbCount=document.getElementById("lbCount"),
+      lbClose=document.getElementById("lbClose");
+  var aktif=0, pemicu=null;
+  foto.forEach(function(f,i){
+    var btn=document.createElement("button");
+    btn.type="button"; btn.className="galeri-item";
+    btn.setAttribute("aria-label","Lihat foto "+f.judul+" layar penuh");
+    var im=document.createElement("img");
+    im.src=f.src; im.alt=f.alt; im.loading="lazy";
+    var cap=document.createElement("span");
+    cap.className="cap"; cap.textContent=f.judul;
+    var kecil=document.createElement("small");
+    kecil.textContent="Ketuk untuk layar penuh";
+    cap.appendChild(kecil);
+    btn.appendChild(im); btn.appendChild(cap);
+    btn.addEventListener("click",function(){ buka(i,btn); });
+    grid.appendChild(btn);
+  });
+  function tampil(){
+    var f=foto[aktif];
+    lbImg.src=f.src; lbImg.alt=f.alt;
+    lbCaption.textContent=f.judul;
+    var kecil=document.createElement("small");
+    kecil.textContent=f.alt;
+    lbCaption.appendChild(kecil);
+    lbCount.textContent=(aktif+1)+" / "+foto.length;
+  }
+  function buka(i,btn){
+    aktif=i; pemicu=btn||null; tampil();
+    lb.hidden=false; lb.classList.add("open");
+    document.body.style.overflow="hidden";
+    lbClose.focus();
+  }
+  function tutup(){
+    lb.classList.remove("open"); lb.hidden=true;
+    document.body.style.overflow="";
+    if(pemicu) pemicu.focus();
+  }
+  function geser(d){ aktif=(aktif+d+foto.length)%foto.length; tampil(); }
+  lbClose.addEventListener("click",tutup);
+  document.getElementById("lbPrev").addEventListener("click",function(){ geser(-1); });
+  document.getElementById("lbNext").addEventListener("click",function(){ geser(1); });
+  lb.addEventListener("click",function(e){ if(e.target===lb) tutup(); });
+  document.addEventListener("keydown",function(e){
+    if(!lb.classList.contains("open")) return;
+    if(e.key==="Escape") tutup();
+    else if(e.key==="ArrowLeft") geser(-1);
+    else if(e.key==="ArrowRight") geser(1);
+  });
+})();
 
 hitung();
 </script>
